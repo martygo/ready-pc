@@ -75,3 +75,7 @@ Open Logs in Millennium's settings, choose ReadyPC and look for `READYPC RESULT`
 | "Using saved specs" | Nothing was re-read; saved specs are in use |
 
 Before sharing a log, check error messages for your Windows user name.
+
+## License
+[MIT](LICENSE). The license does not cover the Steam page and game artwork shown in
+`docs/example.png`, which belong to their owners.
