@@ -1,0 +1,25 @@
+[plugin]
+id = "dev.gamefit.spectest"
+name = "GameFit spec test"
+version = "0.1.0"
+author = "Martins"
+description = "Reads your PC specs and shows a GameFit compatibility score on Steam store pages."
+
+[assets]
+resources = ["resources/collect-specs.ps1"]
+
+[backend]
+entry = "backend/main.lua"
+sources = ["backend/**/*.lua"]
+
+# The frontend does nothing, but it is needed:
+# its loading is what makes Millennium call on_frontend_loaded.
+[frontend]
+entry = "frontend/index.tsx"
+
+# Runs in Steam's store pages: shows the GameFit score box.
+[webkit]
+entry = "webkit/index.ts"
+
+[compiler]
+output_path = "auto"

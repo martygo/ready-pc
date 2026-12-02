@@ -1,0 +1,13 @@
+{
+  "scripts": {
+    "build": "starlight pack"
+  },
+  "devDependencies": {
+    "@steambrew/starlight": "1.1.7",
+    "@types/react": "19.1.1",
+    "@types/react-dom": "19.1.1"
+  },
+  "dependencies": {
+    "bun": "^1.4.5"
+  }
+}
