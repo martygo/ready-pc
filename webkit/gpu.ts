@@ -5,6 +5,7 @@
 export interface Gpu {
 	label: string; // e.g. "GTX 970"
 	index: number; // bigger is faster
+	builtIn?: boolean; // part of the processor, shares system memory
 }
 
 // "model:speed" pairs
@@ -31,6 +32,10 @@ function make(label: string, index: number | undefined): Gpu | null {
 	return index === undefined ? null : { label, index };
 }
 
+function builtIn(label: string, index: number): Gpu {
+	return { label, index, builtIn: true };
+}
+
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => Gpu | null][] = [
 	[
 		/\b(GTX|RTX|GT)[\s-]*(\d{3,4})(M\b)?(?:[\s-]*(Ti)\b)?(?:\s*(SUPER)\b)?(\s+Laptop)?/gi,
@@ -53,10 +58,10 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => Gpu | null][] = [
 	[/\bRX\s*Vega\s*(56|64)\b/gi, ([, n]) => make(`RX Vega ${n}`, n === '56' ? 135 : 150)],
 	[/\bArc\s*([AB]\d{3})(M\b)?/gi, ([, model, m]) => make(`Arc ${model}${m ?? ''}`, ARC[model.toUpperCase()] && ARC[model.toUpperCase()] * (m ? 0.75 : 1))],
 	// Graphics built into the processor
-	[/\bIris\s*Xe\b/gi, () => make('Intel Iris Xe', 28)],
-	[/\bUHD\s+Graphics\b|\bIntel\s+UHD\b/gi, () => make('Intel UHD Graphics', 12)],
-	[/(?<!U)\bHD\s+Graphics\b|\bIntel\s+HD\b/gi, () => make('Intel HD Graphics', 8)],
-	[/\bRadeon\s+(?:Vega\s*\d+\s+)?Graphics\b/gi, () => make('Radeon integrated graphics', 22)],
+	[/\bIris\s*Xe\b/gi, () => builtIn('Intel Iris Xe', 28)],
+	[/\bUHD\s+Graphics\b|\bIntel\s+UHD\b/gi, () => builtIn('Intel UHD Graphics', 12)],
+	[/(?<!U)\bHD\s+Graphics\b|\bIntel\s+HD\b/gi, () => builtIn('Intel HD Graphics', 8)],
+	[/\bRadeon\s+(?:Vega\s*\d+\s+)?Graphics\b/gi, () => builtIn('Radeon integrated graphics', 22)],
 ];
 
 /** Every recognised graphics card in a text such as "GTX 970 or RX 580" */

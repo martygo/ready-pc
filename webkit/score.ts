@@ -23,6 +23,7 @@ export interface Check {
 	have: string;
 	needs: string; // "8 GB (rec. 16 GB)"
 	points: number | null; // 0..1, null = not scored
+	notStated?: boolean; // nothing to compare with: shown as passed, but not scored
 }
 
 export interface Result {
@@ -185,6 +186,11 @@ function lineFor(reqs: Requirements, labels: RegExp): string | undefined {
 	return key ? reqs[key] : undefined;
 }
 
+// True only if every card is recognised as built-in
+function onlyBuiltInGraphics(specs: Specs): boolean {
+	return specs.gpus.length > 0 && specs.gpus.every((g) => findGpus(g.name).some((found) => found.builtIn));
+}
+
 export function computeScore(specs: Specs, minimum: Requirements, recommended: Requirements): Result {
 	// No requirements at all means they could not be loaded: don't score that as a pass
 	const loaded = Object.keys(minimum).length > 0 || Object.keys(recommended).length > 0;
@@ -204,8 +210,13 @@ export function computeScore(specs: Specs, minimum: Requirements, recommended: R
 			needs: needs || 'not stated',
 			points: null,
 		};
-		// Nothing stated for this check: it passes
-		if (min === null && rec === null) return { ...check, points: loaded ? 1 : null };
+		// Nothing stated (or readable): not counted, so it cannot hide a failed check.
+		// With no requirements loaded at all, it is not shown as passed either.
+		if (min === null && rec === null) return { ...check, notStated: loaded };
+		// Built-in graphics share system memory, so there is no video memory to compare
+		if (rule.name === 'Video memory' && onlyBuiltInGraphics(specs)) {
+			return { ...check, have: 'shared memory (built-in graphics)' };
+		}
 		// The game asks for it but this PC's value is unknown: no points
 		if (have === null) return { ...check, points: 0 };
 

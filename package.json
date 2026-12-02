@@ -1,6 +1,6 @@
 {
   "name": "ready-pc",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "license": "MIT",
   "description": "ReadyPC is a Millennium plugin for Steam on Windows that shows, on each game's store page, a 0-100 estimate of how well your PC meets the game's requirements.",
   "scripts": {

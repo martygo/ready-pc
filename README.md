@@ -28,23 +28,38 @@ Open a game's store page. The box is in the right column. The first time, your P
 are read, which takes about 2 minutes. "See details" lists each check.
 
 ## The score
-- Checked: CPU (estimate), graphics card (estimate), RAM, video memory, free disk space, DirectX, and Windows version / 64-bit.
-- Meeting the recommended requirement gives full points, meeting only the minimum gives
-  half. If a game states only a minimum, meeting it gives full points.
-- A requirement the game does not state, or that ReadyPC cannot read, counts as met.
-  If no requirements can be loaded at all, no score is shown.
-- If the game states a requirement but your PC's value is unknown (not read, or a name
-  ReadyPC does not recognise), that check scores 0.
-- Video memory is read from the game's text. A size next to a card name on the graphics
-  line, such as "GTX 1060 6GB", counts as video memory; with several, the smallest counts.
-  This can occasionally misread a requirement.
-- Free disk space is taken from your drive with the most free space.
-- The CPU is estimated from its model name (Intel Core, AMD Ryzen and FX), using
-  ReadyPC's own rough weights, not benchmark results. With several listed, the slowest
-  counts. Other processors are not recognised.
-- The graphics card is estimated the same way (GeForce, Radeon, Intel Arc and common
-  built-in graphics). With several listed, the slowest counts; if your PC has several,
-  your fastest counts.
+The score is the average of the checks that can be compared.
+
+**Checks:** CPU (estimate), graphics card (estimate), RAM, video memory, free disk space,
+DirectX, and Windows version / 64-bit.
+
+**Points per check:**
+- Meets the recommended requirement: full points (✓).
+- Meets only the minimum: half points (~). If only a minimum is stated, meeting it gives
+  full points.
+- Below the requirement: 0 (✗).
+- The game states a requirement but your PC's value is unknown (not read, or a name
+  ReadyPC does not recognise): 0 (✗).
+
+**Not counted in the score:**
+- "needs not stated": the game does not state it, or ReadyPC cannot read it. It shows a ✓,
+  **which does not mean your PC was checked.**
+- Video memory when your PC has only built-in graphics that ReadyPC recognises (–),
+  because they share system memory.
+
+If no requirements can be loaded, no score is shown.
+
+**How values are read:**
+- CPU: estimated from the model name (Intel Core, AMD Ryzen and FX) with ReadyPC's own
+  rough weights, not benchmark results. With several listed, the slowest counts.
+- Graphics card: estimated the same way (GeForce, Radeon, Intel Arc and common built-in
+  graphics). With several listed, the slowest counts; if your PC has several, your
+  fastest counts.
+- Video memory: from the game's text. A size next to a card name on the graphics line,
+  such as "GTX 1060 6GB", counts; with several, the smallest. This can misread.
+- Free disk space: your drive with the most free space.
+
+A high score can still hide one failed check, so look at "See details".
 
 ## Your data
 - ReadyPC reads your CPU, graphics cards, RAM, Windows version, DirectX version and free
@@ -69,7 +84,7 @@ Open Logs in Millennium's settings, choose ReadyPC and look for `READYPC RESULT`
 | You see | Meaning |
 |---|---|
 | PASS | All main specs were read |
-| PASS, BUT INCOMPLETE | Some specs could not be read, so those checks score 0 when a game requires them |
+| PASS, BUT INCOMPLETE | Some specs could not be read, so those checks score 0 when a game requires them (except video memory on built-in graphics) |
 | FAIL - step A | PowerShell could not be run |
 | FAIL - step B | PowerShell worked, but the specs script failed |
 | "Using saved specs" | Nothing was re-read; saved specs are in use |

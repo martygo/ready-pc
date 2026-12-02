@@ -78,7 +78,7 @@ function renderResult(box: HTMLElement, result: Result) {
 	list.hidden = true;
 	for (const c of result.checks) {
 		const [mark, cls] =
-			c.points === null ? ['–', 'rp_skip'] : c.points === 1 ? ['✓', 'rp_ok'] : c.points > 0 ? ['~', 'rp_half'] : ['✗', 'rp_no'];
+			c.notStated ? ['✓', 'rp_ok'] : c.points === null ? ['–', 'rp_skip'] : c.points === 1 ? ['✓', 'rp_ok'] : c.points > 0 ? ['~', 'rp_half'] : ['✗', 'rp_no'];
 		const li = el('li');
 		li.append(el('span', cls, `${mark} `), `${c.name}: ${c.have} — needs ${c.needs}`);
 		list.append(li);
