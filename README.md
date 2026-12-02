@@ -5,6 +5,11 @@ score from 0 to 100 for how well your PC meets the game's stated requirements.
 
 **It is a basic check: the CPU and graphics card are only roughly estimated.** A score of 100 does not guarantee that a game will run well.
 
+## Example
+![ReadyPC score box on a Steam store page](docs/example.png)
+
+The box on the right, with "See details" open.
+
 ## You need
 - Windows
 - Millennium 3.4.0 or newer: https://docs.steambrew.app/users/getting-started/installation
