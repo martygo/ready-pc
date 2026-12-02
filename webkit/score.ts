@@ -1,4 +1,4 @@
-// GameFit score: compares the PC specs from collect-specs.ps1 with the
+// ReadyPC score: compares the PC specs from collect-specs.ps1 with the
 // parts of a game's requirements that can be read reliably from text.
 // CPU and GPU models are not compared (that needs a benchmark database).
 
@@ -29,7 +29,7 @@ export interface Result {
 
 interface Rule<T> {
 	name: string;
-	labels: RegExp;
+	find: (reqs: Requirements) => string | undefined;
 	parse: (text: string) => T | null;
 	have: (specs: Specs) => T | null;
 	meets: (have: T, need: T) => boolean;
@@ -48,12 +48,21 @@ function showGB(gb: number): string {
 	return gb < 1 ? `${Math.round(gb * 1024)} MB` : `${Math.round(gb * 10) / 10} GB`;
 }
 
-// Only sizes clearly marked as video memory, e.g. "4 GB VRAM" or "VRAM: 4 GB"
+// Only sizes clearly marked as video memory, e.g. "4GB VRAM", "4 GB+ of VRAM" or "VRAM: 4 GB"
 function vramGB(text: string): number | null {
 	const m =
-		text.match(/(\d+(?:[.,]\d+)?\s*(?:GB|MB))\s*(?:of\s+)?(?:VRAM|video\s*(?:memory|ram)|dedicated|GDDR)/i) ??
-		text.match(/VRAM\s*:?\s*(\d+(?:[.,]\d+)?\s*(?:GB|MB))/i);
+		text.match(
+			/(\d+(?:[.,]\d+)?\s*(?:GB|MB))\s*\+?\s*(?:or\s+(?:more|higher)\s+)?(?:of\s+)?(?:VRAM|video[\s-]*(?:memory|ram)|dedicated|GDDR)/i,
+		) ?? text.match(/(?:VRAM|video\s*(?:memory|ram))\s*(?::|of)?\s*(\d+(?:[.,]\d+)?\s*(?:GB|MB))/i);
 	return m ? sizeGB(m[1]) : null;
+}
+
+// Some games put video memory on its own line, or under "Additional Notes"
+function vramLine(reqs: Requirements): string | undefined {
+	const own = lineFor(reqs, /^(vram|video memory|video ram|dedicated video (memory|ram))$/i);
+	if (own) return `${own} VRAM`;
+	const graphics = lineFor(reqs, /^(graphics|video card|video)$/i);
+	return [graphics, ...Object.values(reqs)].find((line) => line !== undefined && vramGB(line) !== null);
 }
 
 function directXVersion(text: string): number | null {
@@ -89,7 +98,7 @@ function parseOs(text: string): OsNeed | null {
 const RULES: Rule<any>[] = [
 	{
 		name: 'RAM',
-		labels: /^memory$/i,
+		find: (r) => lineFor(r, /^memory$/i),
 		parse: sizeGB,
 		have: (s) => s.ramGB,
 		meets: (have: number, need: number) => have >= need,
@@ -97,7 +106,7 @@ const RULES: Rule<any>[] = [
 	} as Rule<number>,
 	{
 		name: 'Video memory',
-		labels: /^(graphics|video card|video)$/i,
+		find: vramLine,
 		parse: vramGB,
 		have: (s) => {
 			const mb = s.gpus.map((g) => g.dedicatedVramMB ?? 0);
@@ -108,7 +117,7 @@ const RULES: Rule<any>[] = [
 	} as Rule<number>,
 	{
 		name: 'Free disk space',
-		labels: /^(storage|hard drive|hard disk|hard disk space|disk space|hdd)$/i,
+		find: (r) => lineFor(r, /^(storage|hard drive|hard disk|hard disk space|disk space|hdd)$/i),
 		parse: sizeGB,
 		have: (s) => (s.disks.length ? Math.max(...s.disks.map((d) => d.freeGB)) : null),
 		meets: (have: number, need: number) => have >= need,
@@ -116,7 +125,7 @@ const RULES: Rule<any>[] = [
 	} as Rule<number>,
 	{
 		name: 'DirectX',
-		labels: /^directx$/i,
+		find: (r) => lineFor(r, /^directx$/i),
 		parse: directXVersion,
 		have: (s) => (s.directX ? directXVersion(s.directX) : null),
 		meets: (have: number, need: number) => have >= need,
@@ -124,7 +133,7 @@ const RULES: Rule<any>[] = [
 	} as Rule<number>,
 	{
 		name: 'Windows',
-		labels: /^(os|operating system)$/i,
+		find: (r) => lineFor(r, /^(os|operating system)$/i),
 		parse: parseOs,
 		have: (s): OsNeed | null =>
 			s.os ? { build: s.os.build, label: s.os.name.replace(/^Microsoft\s+/i, ''), needs64: /64/.test(s.os.arch) } : null,
@@ -141,8 +150,8 @@ function lineFor(reqs: Requirements, labels: RegExp): string | undefined {
 
 export function computeScore(specs: Specs, minimum: Requirements, recommended: Requirements): Result {
 	const checks: Check[] = RULES.map((rule) => {
-		const minLine = lineFor(minimum, rule.labels);
-		const recLine = lineFor(recommended, rule.labels);
+		const minLine = rule.find(minimum);
+		const recLine = rule.find(recommended);
 		const min = minLine ? rule.parse(minLine) : null;
 		const rec = recLine ? rule.parse(recLine) : null;
 		const have = rule.have(specs);

@@ -1,8 +1,8 @@
 // Runs inside Steam's store pages (raw DOM, no React).
-// Shows a GameFit score box in the right column of a game's store page.
+// Shows a ReadyPC score box in the right column of a game's store page.
 import { computeScore, Requirements, Result, Specs } from './score';
 
-const BOX_ID = 'gamefit_badge';
+const BOX_ID = 'readypc_badge';
 const RETRY_MS = 15000;
 
 interface SpecsReply {
@@ -15,21 +15,21 @@ interface SpecsReply {
 
 const CSS = `
 #${BOX_ID} { margin-bottom: 16px; font-family: "Motiva Sans", Arial, sans-serif; }
-#${BOX_ID} .gf_row { display: flex; align-items: center; gap: 12px; }
-#${BOX_ID} .gf_score { width: 52px; height: 52px; flex: none; display: flex; align-items: center;
+#${BOX_ID} .rp_row { display: flex; align-items: center; gap: 12px; }
+#${BOX_ID} .rp_score { width: 52px; height: 52px; flex: none; display: flex; align-items: center;
   justify-content: center; font-size: 26px; font-weight: 700; color: #fff; border-radius: 2px; }
-#${BOX_ID} .gf_good { background: #5ba32b; }
-#${BOX_ID} .gf_mid { background: #d9a400; }
-#${BOX_ID} .gf_bad { background: #c8352c; }
-#${BOX_ID} .gf_none { background: #3d4450; color: #8f98a0; }
-#${BOX_ID} .gf_title { font-size: 20px; font-weight: 700; color: #fff; line-height: 1.1; }
-#${BOX_ID} .gf_toggle { font-size: 12px; color: #67c1f5; cursor: pointer; background: none; border: 0; padding: 0; }
-#${BOX_ID} .gf_toggle:hover { color: #fff; }
-#${BOX_ID} .gf_note { font-size: 12px; color: #8f98a0; }
+#${BOX_ID} .rp_good { background: #5ba32b; }
+#${BOX_ID} .rp_mid { background: #d9a400; }
+#${BOX_ID} .rp_bad { background: #c8352c; }
+#${BOX_ID} .rp_none { background: #3d4450; color: #8f98a0; }
+#${BOX_ID} .rp_title { font-size: 20px; font-weight: 700; color: #fff; line-height: 1.1; }
+#${BOX_ID} .rp_toggle { font-size: 12px; color: #67c1f5; cursor: pointer; background: none; border: 0; padding: 0; }
+#${BOX_ID} .rp_toggle:hover { color: #fff; }
+#${BOX_ID} .rp_note { font-size: 12px; color: #8f98a0; }
 #${BOX_ID} ul { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12px; color: #acb2b8; }
 #${BOX_ID} li { padding: 2px 0; }
-#${BOX_ID} .gf_ok { color: #5ba32b; } #${BOX_ID} .gf_half { color: #d9a400; }
-#${BOX_ID} .gf_no { color: #c8352c; } #${BOX_ID} .gf_skip { color: #8f98a0; }
+#${BOX_ID} .rp_ok { color: #5ba32b; } #${BOX_ID} .rp_half { color: #d9a400; }
+#${BOX_ID} .rp_no { color: #c8352c; } #${BOX_ID} .rp_skip { color: #8f98a0; }
 `;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
@@ -61,30 +61,33 @@ function insertBox(): HTMLElement | null {
 
 function render(box: HTMLElement, score: string, tone: string, subtitle: HTMLElement, details?: HTMLElement) {
 	const text = el('div');
-	text.append(el('div', 'gf_title', 'GameFit'), subtitle);
-	const row = el('div', 'gf_row');
-	row.append(el('div', `gf_score ${tone}`, score), text);
+	text.append(el('div', 'rp_title', 'ReadyPC'));
+	if (details) text.append(el('div', 'rp_note', 'Basic check · CPU/GPU not compared'));
+	text.append(subtitle);
+	const row = el('div', 'rp_row');
+	row.append(el('div', `rp_score ${tone}`, score), text);
 	box.replaceChildren(row);
 	if (details) box.append(details);
 }
 
 function renderResult(box: HTMLElement, result: Result, specs: Specs) {
 	const tone =
-		result.score === null ? 'gf_none' : result.score >= 75 ? 'gf_good' : result.score >= 50 ? 'gf_mid' : 'gf_bad';
+		result.score === null ? 'rp_none' : result.score >= 75 ? 'rp_good' : result.score >= 50 ? 'rp_mid' : 'rp_bad';
 
 	const list = el('ul');
 	list.hidden = true;
 	for (const c of result.checks) {
 		const [mark, cls] =
-			c.points === null ? ['–', 'gf_skip'] : c.points === 1 ? ['✓', 'gf_ok'] : c.points > 0 ? ['~', 'gf_half'] : ['✗', 'gf_no'];
+			c.points === null ? ['–', 'rp_skip'] : c.points === 1 ? ['✓', 'rp_ok'] : c.points > 0 ? ['~', 'rp_half'] : ['✗', 'rp_no'];
 		const li = el('li');
 		li.append(el('span', cls, `${mark} `), `${c.name}: ${c.have} — needs ${c.needs}`);
 		list.append(li);
 	}
-	if (specs.cpu) list.append(el('li', 'gf_skip', `CPU: ${specs.cpu.name} (not scored)`));
-	for (const gpu of specs.gpus) list.append(el('li', 'gf_skip', `GPU: ${gpu.name} (not scored)`));
+	if (specs.cpu) list.append(el('li', 'rp_skip', `CPU: ${specs.cpu.name} (not scored)`));
+	// dxdiag lists a card once per monitor, so show each name only once
+	for (const name of new Set(specs.gpus.map((g) => g.name))) list.append(el('li', 'rp_skip', `GPU: ${name} (not scored)`));
 
-	const toggle = el('button', 'gf_toggle', 'See details ▸');
+	const toggle = el('button', 'rp_toggle', 'See details ▸');
 	toggle.onclick = () => {
 		list.hidden = !list.hidden;
 		toggle.textContent = list.hidden ? 'See details ▸' : 'Hide details ▾';
@@ -119,7 +122,7 @@ async function loadRequirements(appId: string): Promise<{ minimum: Requirements;
 			return { minimum: parseRequirementHtml(data.minimum), recommended: parseRequirementHtml(data.recommended) };
 		}
 	} catch (error) {
-		console.warn('[GameFit] appdetails failed, reading the page instead', error);
+		console.warn('[ReadyPC] appdetails failed, reading the page instead', error);
 	}
 	// Fallback: the page's own (possibly translated) Windows requirements
 	const win = document.querySelector('.game_area_sys_req[data-os="win"]') ?? document.querySelector('.game_area_sys_req');
@@ -139,15 +142,16 @@ async function waitForSpecs(box: HTMLElement): Promise<Specs | null> {
 			// Declared as a string, but Millennium can deliver JSON text already decoded
 			const raw: unknown = await backend.get_specs();
 			reply = (typeof raw === 'string' ? JSON.parse(raw) : raw) as SpecsReply;
-			if (!reply?.state) console.warn('[GameFit] unexpected get_specs reply', JSON.stringify(raw));
+			if (!reply?.state) console.warn('[ReadyPC] unexpected get_specs reply', JSON.stringify(raw));
 		} catch (error) {
-			console.warn('[GameFit] get_specs failed, retrying', error);
+			console.warn('[ReadyPC] get_specs failed, retrying', error);
 		}
 		if (reply?.state === 'ready' && reply.specs) return reply.specs;
 		if (reply?.state === 'failed') {
-			render(box, '?', 'gf_none', el('div', 'gf_note', 'Specs unavailable. See Millennium logs.'));
+			render(box, '?', 'rp_none', el('div', 'rp_note', 'Specs unavailable. See Millennium logs.'));
 			return null;
 		}
+		render(box, '…', 'rp_none', el('div', 'rp_note', 'Reading your PC specs, about 2 minutes'));
 		await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
 	}
 }
@@ -165,7 +169,7 @@ export default async function main() {
 
 	const box = insertBox();
 	if (!box) return; // not a normal game page (age gate, error page, ...)
-	render(box, '…', 'gf_none', el('div', 'gf_note', 'Calculating…'));
+	render(box, '…', 'rp_none', el('div', 'rp_note', 'Loading…'));
 
 	const [specs, reqs] = await Promise.all([waitForSpecs(box), loadRequirements(appId)]);
 	if (!specs) return;

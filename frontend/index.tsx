@@ -1,8 +1,8 @@
-// No interface yet. See backend/spec_test.lua for the test.
+// No settings page. The score box is in webkit/index.ts.
 import { definePlugin, Field } from 'millennium';
 
 export default definePlugin(() => ({
-	title: 'GameFit spec test',
-	icon: <span>GF</span>,
-	content: <Field label="The test runs by itself. Read the result in the Millennium logs." />,
+	title: 'ReadyPC',
+	icon: <span>RP</span>,
+	content: <Field label={"Open a game's store page to see its score."} />,
 }));

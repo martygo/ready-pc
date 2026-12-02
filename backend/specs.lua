@@ -29,7 +29,7 @@ local function refresh_if_old()
     state = "running"
     local ok, result = pcall(spec_test.run)
     if not ok then
-        logger:error("GAMEFIT RESULT: FAIL - Lua error: " .. tostring(result))
+        logger:error("READYPC RESULT: FAIL - Lua error: " .. tostring(result))
     end
     if ok and type(result) == "string" then
         millennium.config.set("specs", result)

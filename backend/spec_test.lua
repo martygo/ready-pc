@@ -8,7 +8,7 @@ local ASSET = "resources/collect-specs.ps1"
 local KEYS  = { "cpu", "gpus", "ramGB", "os", "directX", "disks", "warnings" }
 
 local function fail(reason)
-    logger:error("GAMEFIT RESULT: FAIL - " .. reason)
+    logger:error("READYPC RESULT: FAIL - " .. reason)
     return false
 end
 
@@ -28,11 +28,11 @@ end
 
 -- Step A: can the backend start PowerShell at all?
 local function check_powershell()
-    local output, status, seconds = run_powershell('-Command "Write-Output GAMEFIT-OK"')
+    local output, status, seconds = run_powershell('-Command "Write-Output READYPC-OK"')
     if not output then
         return fail("step A: could not start a command: " .. tostring(status))
     end
-    if status ~= 0 or not output:find("GAMEFIT-OK", 1, true) then
+    if status ~= 0 or not output:find("READYPC-OK", 1, true) then
         return fail(string.format("step A: PowerShell exit code %s, output: [%s]", tostring(status), output))
     end
     logger:info(string.format("Step A passed: PowerShell answered in %.1f s", seconds))
@@ -65,13 +65,16 @@ local function report(text, seconds)
         logger:warn("The output has non-ASCII characters. Check that they are readable.")
     end
 
-    logger:info("JSON received:\n" .. text)
+    -- The specs themselves are not logged, because people share logs.
+    if type(data.warnings) == "table" then
+        for _, warning in ipairs(data.warnings) do logger:warn("Script warning: " .. tostring(warning)) end
+    end
     logger:info(string.format("The script took %.1f s", seconds))
     if #missing > 0 then
-        logger:warn("GAMEFIT RESULT: PASS, BUT INCOMPLETE - JSON received; not read: "
+        logger:warn("READYPC RESULT: PASS, BUT INCOMPLETE - JSON received; not read: "
             .. table.concat(missing, ", "))
     else
-        logger:info("GAMEFIT RESULT: PASS - JSON received with all main readings")
+        logger:info("READYPC RESULT: PASS - JSON received with all main readings")
     end
     return text
 end
@@ -84,7 +87,7 @@ local function check_script()
 
     local temp = utils.getenv("TEMP")
     if not temp then return fail("step B: the TEMP folder is unknown") end
-    local base = temp .. "\\gamefit-" .. utils.uuid()
+    local base = temp .. "\\readypc-" .. utils.uuid()
     local script_path, error_path = base .. ".ps1", base .. ".err.txt"
 
     local written, write_error = utils.write_file(script_path, source)

@@ -1,57 +1,63 @@
-# GameFit spec test
+# ReadyPC
 
-One question: can Millennium's Lua backend run collect-specs.ps1 and receive its JSON?
-It also shows a GameFit score box on Steam store game pages (see "Score box" below).
+ReadyPC is a Millennium plugin for Steam on Windows. On a game's store page it shows a
+score from 0 to 100 for how well your PC meets the game's stated requirements.
 
-## You need (Windows)
-- Millennium 3.4.0 or newer, installed in Steam: https://docs.steambrew.app/users/getting-started/installation
-  (It changes the Steam client. The Steam Subscriber Agreement has not been checked for this.)
-- Bun: https://bun.com
+**It is a basic check: CPU and graphics card models are not compared.** A score of 100
+does not guarantee that a game will run well.
 
-## Run
-1. Unzip this folder. Open PowerShell inside it.
-2. Run:  bun install
-3. Run:  bun run build
-   This should create dev.gamefit.spectest.star in Steam's millennium\plugins folder.
-4. Fully exit Steam (also from the tray) and start it again.
-5. In Millennium's settings, open Plugins, enable "GameFit spec test" and save.
-   Restart Steam if asked, or if no result appears.
-6. Wait about 2 minutes, then open Logs in Millennium's settings and choose this plugin.
-7. Find the line that starts with: GAMEFIT RESULT
+## You need
+- Windows
+- Millennium 3.4.0 or newer: https://docs.steambrew.app/users/getting-started/installation
+  (Millennium changes the Steam client.)
+- Bun, to build the plugin: https://bun.com
 
-The test runs when the plugin's backend starts and there are no saved specs,
-or the saved specs are more than 7 days old. Otherwise the log says "Using saved specs".
-To run it again sooner, delete the "specs" key from this plugin's config in Millennium.
+## Install
+1. Open PowerShell in this folder.
+2. Run `bun install`, then `bun run build`. This creates `dev.readypc.star` in Steam's
+   `millennium\plugins` folder.
+3. Fully exit Steam (also from the tray) and start it again.
+4. In Millennium's settings, open Plugins, enable **ReadyPC** and save.
 
-## Score box
-On a game's store page, the right column shows a GameFit box with a score from 0 to 100,
-under Steam's Metacritic box when there is one. "See details" lists each check.
-- Checked: RAM, video memory, free disk space (the drive with the most free space),
-  DirectX and Windows version / 64-bit. CPU and GPU models are listed but not scored.
-- Each check: meets recommended = full points, meets only minimum = half points
-  (full points if the game states no recommended). Checks the game does not state are skipped.
-- On the first run the box says "Calculating..." for 1-2 minutes, then shows the score.
-- The requirements are read in English from Steam's own store API (/api/appdetails).
-  If that fails, the page's own requirements are used.
+## Using it
+Open a game's store page. The box is in the right column. The first time, your PC specs
+are read, which takes about 2 minutes. "See details" lists each check.
 
-## Results
+## The score
+- Checked: RAM, video memory, free disk space, DirectX, and Windows version / 64-bit.
+- Meeting the recommended requirement gives full points, meeting only the minimum gives
+  half. If a game states only a minimum, meeting it gives full points.
+- Requirements the game does not state, or that cannot be read, are skipped.
+- Video memory counts only when the game's text clearly says it is video memory.
+- Free disk space is taken from your drive with the most free space.
+- CPU and graphics card names are listed but not scored.
+
+## Your data
+- ReadyPC reads your CPU, graphics cards, RAM, Windows version, DirectX version and free
+  disk space.
+- These are saved in the plugin's Millennium config and never sent anywhere.
+- The only network request is the store page asking Steam's own store for the game's
+  requirements.
+- To read the specs it runs `resources/collect-specs.ps1` in PowerShell, with
+  `-ExecutionPolicy RemoteSigned` for that process only. Temporary files in your TEMP
+  folder are removed afterwards. If Steam closes meanwhile, files named `readypc-*` or
+  `specs-*.xml` can stay there. The latter contains your computer name.
+
+## Limits
+- Saved specs are reused for 7 days, so free disk space can be out of date. To refresh
+  sooner, delete the `specs` key from the plugin's config and restart Steam.
+- Steam's plugin backend is busy while the specs are being read.
+- If reading fails, it is tried again the next time Steam starts.
+
+## Troubleshooting
+Open Logs in Millennium's settings, choose ReadyPC and look for `READYPC RESULT`.
+
 | You see | Meaning |
 |---|---|
-| PASS | The backend ran the script and decoded its JSON, with all main readings |
-| PASS, BUT INCOMPLETE | JSON arrived, but some readings are empty. See "warnings" in the JSON |
-| FAIL - step A | The backend could not run a simple PowerShell command |
-| FAIL - step B | PowerShell worked, but the script or its JSON failed |
-| "Step B: running..." and no result | Still running, or stuck. Wait a few minutes |
-| Nothing from the plugin | It did not load, or "frontend loaded" never reached the backend |
+| PASS | All main specs were read |
+| PASS, BUT INCOMPLETE | Some specs could not be read, so some checks are skipped |
+| FAIL - step A | PowerShell could not be run |
+| FAIL - step B | PowerShell worked, but the specs script failed |
+| "Using saved specs" | Nothing was re-read; saved specs are in use |
 
-## What it does on your PC
-- Writes a temporary copy of the script (and an error file) in your TEMP folder, then removes both.
-  If Steam closes during the test, these files (named gamefit-*) can stay there.
-  So can the script's dxdiag report (specs-*.xml), which has your computer name.
-- Starts that one PowerShell process with -ExecutionPolicy RemoteSigned. This allows a local,
-  unsigned script and changes no PC setting. A company or Group Policy rule can still block it.
-- The JSON goes to the Millennium log and is saved in this plugin's Millennium config.
-- The only network request the plugin makes is the store page asking Steam's own store
-  for the game's requirements. Your specs are never sent anywhere.
-  Before you share the log, check error messages for your Windows user name.
-- resources/collect-specs.ps1 is an unchanged copy of your script.
+Before sharing a log, check error messages for your Windows user name.

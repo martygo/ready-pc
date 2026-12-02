@@ -1,9 +1,9 @@
 [plugin]
-id = "dev.gamefit.spectest"
-name = "GameFit spec test"
+id = "dev.readypc"
+name = "ReadyPC"
 version = "0.1.0"
 author = "Martins"
-description = "Reads your PC specs and shows a GameFit compatibility score on Steam store pages."
+description = "Reads your PC specs and shows a ReadyPC compatibility score on Steam store pages."
 
 [assets]
 resources = ["resources/collect-specs.ps1"]
@@ -17,7 +17,7 @@ sources = ["backend/**/*.lua"]
 [frontend]
 entry = "frontend/index.tsx"
 
-# Runs in Steam's store pages: shows the GameFit score box.
+# Runs in Steam's store pages: shows the ReadyPC score box.
 [webkit]
 entry = "webkit/index.ts"
 

@@ -1,4 +1,6 @@
 {
+  "name": "ready-pc",
+  "version": "0.0.1",
   "scripts": {
     "build": "starlight pack"
   },

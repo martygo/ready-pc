@@ -7,7 +7,7 @@ local has_run = false
 local function on_load()
     -- Keep this fast: Millennium expects ready() within seconds.
     millennium.ready()
-    logger:info("GameFit spec test loaded. Millennium " .. millennium.version())
+    logger:info("ReadyPC loaded. Millennium " .. millennium.version())
 end
 
 -- The specs script runs here and not in on_load, because dxdiag can be slow.
