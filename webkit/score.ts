@@ -1,6 +1,9 @@
 // ReadyPC score: compares the PC specs from collect-specs.ps1 with the
 // parts of a game's requirements that can be read reliably from text.
-// CPU and GPU models are not compared (that needs a benchmark database).
+// CPUs and graphics cards are compared with rough estimates (cpu.ts, gpu.ts).
+
+import { Cpu, findCpus } from './cpu';
+import { findGpus, Gpu } from './gpu';
 
 export interface Specs {
 	cpu: { name: string; cores: number; threads: number } | null;
@@ -48,8 +51,8 @@ function showGB(gb: number): string {
 	return gb < 1 ? `${Math.round(gb * 1024)} MB` : `${Math.round(gb * 10) / 10} GB`;
 }
 
-// Only sizes clearly marked as video memory, e.g. "4GB VRAM", "4 GB+ of VRAM" or "VRAM: 4 GB"
-function vramGB(text: string): number | null {
+// A size clearly marked as video memory, e.g. "4GB VRAM", "4 GB+ of VRAM" or "VRAM: 4 GB"
+function markedVramGB(text: string): number | null {
 	const m =
 		text.match(
 			/(\d+(?:[.,]\d+)?\s*(?:GB|MB))\s*\+?\s*(?:or\s+(?:more|higher)\s+)?(?:of\s+)?(?:VRAM|video[\s-]*(?:memory|ram)|dedicated|GDDR)/i,
@@ -57,12 +60,23 @@ function vramGB(text: string): number | null {
 	return m ? sizeGB(m[1]) : null;
 }
 
-// Some games put video memory on its own line, or under "Additional Notes"
-function vramLine(reqs: Requirements): string | undefined {
+// A size next to a card model, e.g. "GTX 1060 6GB". Only for the Graphics line.
+// With several cards listed, any of them qualifies, so the smallest size counts.
+function cardSizeGB(text: string): number | null {
+	const matches = text.match(/\d+(?:[.,]\d+)?\s*(?:GB|MB)\b(?!\s*(?:of\s+)?(?:system\s+(?:RAM|memory)|RAM\b))/gi);
+	const sizes = (matches ?? []).map((m) => sizeGB(m) as number);
+	return sizes.length ? Math.min(...sizes) : null;
+}
+
+// Video memory a game asks for, as text such as "6 GB". Clear wording wins over a card's size.
+function findVram(reqs: Requirements): string | undefined {
 	const own = lineFor(reqs, /^(vram|video memory|video ram|dedicated video (memory|ram))$/i);
-	if (own) return `${own} VRAM`;
-	const graphics = lineFor(reqs, /^(graphics|video card|video)$/i);
-	return [graphics, ...Object.values(reqs)].find((line) => line !== undefined && vramGB(line) !== null);
+	if (own) return own;
+	const graphics = lineFor(reqs, /^(graphics|video card|video)$/i) ?? '';
+	// Some games mention VRAM on another line, such as "Additional Notes"
+	const marked = [graphics, ...Object.values(reqs)].map(markedVramGB).find((gb) => gb !== null);
+	const gb = marked ?? cardSizeGB(graphics);
+	return gb === null ? undefined : `${gb} GB`;
 }
 
 function directXVersion(text: string): number | null {
@@ -95,7 +109,20 @@ function parseOs(text: string): OsNeed | null {
 	return { build: found ? found[1] : null, label: found ? found[2] : 'Windows', needs64 };
 }
 
+// With several CPUs listed, any of them qualifies, so the slowest one counts
+function slowestCpu(text: string): Cpu | null {
+	return findCpus(text).sort((a, b) => a.index - b.index)[0] ?? null;
+}
+
 const RULES: Rule<any>[] = [
+	{
+		name: 'CPU (estimate)',
+		find: (r) => lineFor(r, /^processor$/i),
+		parse: slowestCpu,
+		have: (s) => (s.cpu ? slowestCpu(s.cpu.name) : null),
+		meets: (have: Cpu, need: Cpu) => have.index >= need.index * 0.9, // the estimate is rough
+		show: (cpu: Cpu) => cpu.label,
+	} as Rule<Cpu>,
 	{
 		name: 'RAM',
 		find: (r) => lineFor(r, /^memory$/i),
@@ -105,9 +132,19 @@ const RULES: Rule<any>[] = [
 		show: showGB,
 	} as Rule<number>,
 	{
+		name: 'Graphics card (estimate)',
+		find: (r) => lineFor(r, /^(graphics|video card|video)$/i),
+		// Any listed card qualifies, so the slowest one counts
+		parse: (text) => findGpus(text).sort((a, b) => a.index - b.index)[0] ?? null,
+		// A PC can have several; the fastest one counts
+		have: (s) => s.gpus.flatMap((g) => findGpus(g.name)).sort((a, b) => b.index - a.index)[0] ?? null,
+		meets: (have: Gpu, need: Gpu) => have.index >= need.index * 0.9,
+		show: (gpu: Gpu) => gpu.label,
+	} as Rule<Gpu>,
+	{
 		name: 'Video memory',
-		find: vramLine,
-		parse: vramGB,
+		find: findVram,
+		parse: sizeGB,
 		have: (s) => {
 			const mb = s.gpus.map((g) => g.dedicatedVramMB ?? 0);
 			return mb.length && Math.max(...mb) > 0 ? Math.max(...mb) / 1024 : null;
@@ -149,6 +186,8 @@ function lineFor(reqs: Requirements, labels: RegExp): string | undefined {
 }
 
 export function computeScore(specs: Specs, minimum: Requirements, recommended: Requirements): Result {
+	// No requirements at all means they could not be loaded: don't score that as a pass
+	const loaded = Object.keys(minimum).length > 0 || Object.keys(recommended).length > 0;
 	const checks: Check[] = RULES.map((rule) => {
 		const minLine = rule.find(minimum);
 		const recLine = rule.find(recommended);
@@ -165,7 +204,10 @@ export function computeScore(specs: Specs, minimum: Requirements, recommended: R
 			needs: needs || 'not stated',
 			points: null,
 		};
-		if (have === null || (min === null && rec === null)) return check;
+		// Nothing stated for this check: it passes
+		if (min === null && rec === null) return { ...check, points: loaded ? 1 : null };
+		// The game asks for it but this PC's value is unknown: no points
+		if (have === null) return { ...check, points: 0 };
 
 		// Meeting recommended = full points, minimum only = half.
 		// With only a minimum stated, meeting it = full points.

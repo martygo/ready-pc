@@ -62,7 +62,7 @@ function insertBox(): HTMLElement | null {
 function render(box: HTMLElement, score: string, tone: string, subtitle: HTMLElement, details?: HTMLElement) {
 	const text = el('div');
 	text.append(el('div', 'rp_title', 'ReadyPC'));
-	if (details) text.append(el('div', 'rp_note', 'Basic check · CPU/GPU not compared'));
+	if (details) text.append(el('div', 'rp_note', 'CPU and GPU are estimates'));
 	text.append(subtitle);
 	const row = el('div', 'rp_row');
 	row.append(el('div', `rp_score ${tone}`, score), text);
@@ -70,7 +70,7 @@ function render(box: HTMLElement, score: string, tone: string, subtitle: HTMLEle
 	if (details) box.append(details);
 }
 
-function renderResult(box: HTMLElement, result: Result, specs: Specs) {
+function renderResult(box: HTMLElement, result: Result) {
 	const tone =
 		result.score === null ? 'rp_none' : result.score >= 75 ? 'rp_good' : result.score >= 50 ? 'rp_mid' : 'rp_bad';
 
@@ -83,9 +83,6 @@ function renderResult(box: HTMLElement, result: Result, specs: Specs) {
 		li.append(el('span', cls, `${mark} `), `${c.name}: ${c.have} — needs ${c.needs}`);
 		list.append(li);
 	}
-	if (specs.cpu) list.append(el('li', 'rp_skip', `CPU: ${specs.cpu.name} (not scored)`));
-	// dxdiag lists a card once per monitor, so show each name only once
-	for (const name of new Set(specs.gpus.map((g) => g.name))) list.append(el('li', 'rp_skip', `GPU: ${name} (not scored)`));
 
 	const toggle = el('button', 'rp_toggle', 'See details ▸');
 	toggle.onclick = () => {
@@ -173,5 +170,5 @@ export default async function main() {
 
 	const [specs, reqs] = await Promise.all([waitForSpecs(box), loadRequirements(appId)]);
 	if (!specs) return;
-	renderResult(box, computeScore(specs, reqs.minimum, reqs.recommended), specs);
+	renderResult(box, computeScore(specs, reqs.minimum, reqs.recommended));
 }
